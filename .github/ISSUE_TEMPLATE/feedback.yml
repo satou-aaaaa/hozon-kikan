@@ -28,7 +28,7 @@ body:
     id: good
     attributes:
       label: よかった所
-      placeholder: 例）片麻岩と結晶片岩のちがいがわかった
+      placeholder: 例）「診療録（カルテ）」を何年とっておくかがわかった
     validations:
       required: false
   - type: textarea
