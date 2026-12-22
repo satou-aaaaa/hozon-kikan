@@ -30,6 +30,7 @@ const TB = {
   "koyo-shorui": ["2年", "gyomu", "雇用保険法施行規則 第143条"], hihokensha: ["4年", "gyomu", "雇用保険法施行規則 第143条"], rosai: ["3年", "gyomu", "労働者災害補償保険法施行規則 第51条"],
   shichiya: ["3年", "gyomu", "質屋営業法 第14条"], "kenchiku-chobo": ["15年", "gyomu", "建築士法施行規則 第21条"], "sekkei-tosho": ["15年", "gyomu", "建築士法施行規則 第21条"],
   "takken-chobo": ["5年", "gyomu", "宅地建物取引業法施行規則 第18条"], "takken-shinchiku": ["10年", "gyomu", "宅地建物取引業法施行規則 第18条"],
+  "kenshin-hyo": ["5年", "gyomu", "労働安全衛生規則 第51条"], "kashikin-chobo": ["10年", "gyomu", "貸金業法施行規則 第17条"],
 };
 // 年数の並び（短い順）
 const ORDER = ["2年", "3年", "4年", "5年", "7年", "10年", "15年"];
@@ -66,21 +67,21 @@ const NEVER = {};
   check(`問題：${G.KINDS.length}種類×${N}問で、選び肢（やさしい3・ほか4）・答えは1つ・答えと系統が資料の表どおり・出典がある`.replace("答えと系統が資料", "答えと系統が条文"), Object.keys(bad).length === 0, JSON.stringify(bad));
   const total = Object.values(seen).reduce((a, s) => a + s.size, 0), few = G.KINDS.filter((k) => seen[k.id].size < 12).map((k) => `${k.id}:${seen[k.id].size}`);
   check("問題の数：全部で300通り以上・どの種類も12通り以上（好きなだけ遊んでも同じ問題が続かない。game-dev.md F6）", total >= 300 && few.length === 0, `${total}通り ${few.join(",")}`);
-  { // 上級は前の日の上級と同じ種類を避ける（目安 15% 以下）。2026-12-24 より前の日は前のやり方のまま
-    const D0 = Date.parse("2026-12-24T00:00:00Z"); let same = 0, tot = 0, prev = null;
+  { // 上級は前の日の上級と同じ種類を避ける（目安 15% 以下）。2026-12-24 より前の日は前のやり方のまま。むずかしい種類を足した 2026-12-25 の翌日（12-26）から数える（足す前は6〜7種類で 20〜32% だった）
+    const D0 = Date.parse("2026-12-26T00:00:00Z"); let same = 0, tot = 0, prev = null;
     for (let i = 0; i < 56; i++) { const d = new Date(D0 + i * 864e5).toISOString().slice(0, 10), ks = G.hardTags(d).map((t) => t.split("|")[0]); if (new Set(ks).size !== 3) same += 99; if (prev) for (const k of ks) { tot++; if (prev.includes(k)) same++; } prev = ks; }
-    check(`上級：前の日の上級と同じ種類の割合が15%以下（種類が8以下のゲームは35%以下。${same}/${tot}）`, same / tot <= (G.kindsOf(2).length <= 8 ? 0.35 : 0.15), `${same}/${tot}`);
+    check(`上級：12-26 から8週間、前の日の上級と同じ種類の割合が15%以下（${same}/${tot}）。むずかしい種類は9つ以上`, same / tot <= 0.15 && G.kindsOf(2, "2026-12-26").length >= 9, `${same}/${tot}`);
   }
-  check("問題：種類は20（やさしい6・ふつう7・むずかしい7）・表の種類と同じ", G.KINDS.length === 20 && [0, 1, 2].map((l) => G.kindsOf(l).length).join() === "6,7,7" && Object.keys(TB).length === 20);
+  check("問題：種類は22（やさしい6・ふつう7・むずかしい9）・表の種類と同じ", G.KINDS.length === 22 && [0, 1, 2].map((l) => G.kindsOf(l).length).join() === "6,7,9" && Object.keys(TB).length === 22);
   check("答えは7つの年数とも出る・選び肢のもとの一覧（LEVELS）は短い順（画面の選び肢はわざと混ぜる）", ORDER.every((o) => G.KINDS.some((k) => k.ans === o)) && JSON.stringify(G.LEVELS) === JSON.stringify(ORDER));
   check("2段目は3つ（お金の帳簿・決算／医療・薬／保険・許可の仕事）とも答えに出る", Object.keys(G.GROUPS).join() === "okane,iryo,gyomu" && Object.keys(G.GROUPS).every((g) => G.KINDS.some((k) => k.grp === g)));
   check("罰則・お金の額は出さない（説明に入れない）", !G.KINDS.some((k) => /円|罰金|罰則|懲役|過料/.test(k.why + k.key + k.look)));
   const longWhy = [], longLook = [], longOpt = [];
   for (const k of G.KINDS) { if ([...k.why].length > 100) longWhy.push(k.id); if ([...k.look].length > 45 || [...k.key].length > 60) longLook.push(k.id); for (let s = 0; s < 200; s++) { const P = G.make(`${k.id}|len${s}`); for (const o of P.opts) if ([...o].length > 20) longOpt.push(`${k.id}:${o}`); if ([...P.q].length > 70) longOpt.push(`${k.id}:${P.q}`); } }
   check("説明は100字以内・ヒントは45字・60字以内・選び肢は20字以内・問いは70字以内（やさしい日本語。一文を短く）", !longWhy.length && !longLook.length && !longOpt.length, longWhy.concat(longLook, longOpt.slice(0, 3)).join(","));
-  const LID = { 商法: "132AC0000000048", 会社法: "417AC0000000086", 医師法: "323AC0000000201", 歯科医師法: "323AC0000000202", 保健師助産師看護師法: "323AC0000000203", 薬剤師法: "335AC0000000146", 古物営業法: "324AC0000000108", 質屋営業法: "325AC0000000158", 法人税法施行規則: "340M50000040012", 所得税法施行規則: "340M50000040011", 雇用保険法施行規則: "350M50002000003", 健康保険法施行規則: "215M10000008036", 労働者災害補償保険法施行規則: "330M50002000022", 建築士法施行規則: "325M50004000038", 宅地建物取引業法施行規則: "332M50004000012" };
+  const LID = { 商法: "132AC0000000048", 会社法: "417AC0000000086", 医師法: "323AC0000000201", 歯科医師法: "323AC0000000202", 保健師助産師看護師法: "323AC0000000203", 薬剤師法: "335AC0000000146", 古物営業法: "324AC0000000108", 質屋営業法: "325AC0000000158", 法人税法施行規則: "340M50000040012", 所得税法施行規則: "340M50000040011", 雇用保険法施行規則: "350M50002000003", 健康保険法施行規則: "215M10000008036", 労働者災害補償保険法施行規則: "330M50002000022", 建築士法施行規則: "325M50004000038", 宅地建物取引業法施行規則: "332M50004000012", 労働安全衛生規則: "347M50002000032", 貸金業法施行規則: "358M50000040040" };
   const okSrc = Object.values(G.SRC).every(([n, u]) => { const m = n.match(/^e-Gov 法令検索「(.+)」$/); return m && LID[m[1]] && u === "https://laws.e-gov.go.jp/law/" + LID[m[1]]; }) && G.KINDS.every((k) => k.src.length && k.src.every((x) => G.SRC[x]));
-  check("出典は e-Gov 法令検索の15の法令だけ・どの種類にも出典がある", okSrc && Object.keys(G.SRC).length === 15);
+  check("出典は e-Gov 法令検索の17の法令だけ・どの種類にも出典がある", okSrc && Object.keys(G.SRC).length === 17);
   const sb = Object.keys(G.GROUPS).filter((g) => G.LEVELS.some((o) => (G.GROUPS[g].name + G.GROUPS[g].sub).includes(o)));
   check("2段目の選び肢に年数を書かない", sb.length === 0, sb.join());
 }
